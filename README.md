@@ -341,6 +341,7 @@ challenging or restricting the account, turn it off (`"mode": "off"`, then `inst
        { "keywords": "senior .net developer", "remote": true }
      ],
      "experienceYears": 5,
+     "experienceStretchYears": 1,
      "jobAgeDays": 7,
      "maxPerDay": 10,
      "requireTitleWords": [".net", "dotnet", "dot net", "c#"],

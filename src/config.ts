@@ -44,6 +44,8 @@ export const applySchema = z.strictObject({
   searches: z.array(applySearchSchema).min(1).max(10),
   /** Your total experience in years; passed to Naukri's search and used to filter job ranges. */
   experienceYears: z.number().int().min(0).max(40),
+  /** Also apply when a job's range starts up to this many years above experienceYears. */
+  experienceStretchYears: z.number().int().min(0).max(3).default(0),
   /** Only jobs posted within this many days (Naukri freshness filter). */
   jobAgeDays: z.union([z.literal(1), z.literal(3), z.literal(7), z.literal(15), z.literal(30)]).default(3),
   /** Result pages to read per search (20 jobs each); later pages are read only while pages are full. */

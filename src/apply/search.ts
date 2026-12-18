@@ -76,7 +76,8 @@ export function filterReason(card: JobCard, cfg: ApplyConfig): string | null {
   if (cfg.requireTitleWords.length && !has(card.title, cfg.requireTitleWords)) return 'title lacks a required word';
   if (cfg.excludeCompanies.some((c) => card.company.toLowerCase() === c.toLowerCase())) return 'excluded company';
   const range = parseExperience(card.experience);
-  if (range && (cfg.experienceYears < range[0] || cfg.experienceYears > range[1])) {
+  // stretchYears lets a range that starts a little above your experience through (e.g. 6-11 for 5).
+  if (range && (cfg.experienceYears + cfg.experienceStretchYears < range[0] || cfg.experienceYears > range[1])) {
     return `experience ${card.experience.trim()} doesn't include ${cfg.experienceYears}`;
   }
   return null;
