@@ -140,7 +140,8 @@ async function writeSince(stateDir: string, now: Date): Promise<void> {
 }
 
 async function sendEmail(cfg: NonNullable<Config['digest']>['email'] & object, d: Digest, log: Logger): Promise<boolean> {
-  const pass = await readCredential(CredentialName.gmailAppPassword);
+  // Google shows App Passwords as "abcd efgh ijkl mnop"; the spaces are not part of it.
+  const pass = (await readCredential(CredentialName.gmailAppPassword))?.replace(/\s+/g, '');
   if (!pass) {
     log.warn('digest email configured but the gmail-app-password credential is missing');
     return false;
