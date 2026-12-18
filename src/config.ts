@@ -89,7 +89,7 @@ export const digestSchema = z
       .optional(),
     /** Uses the "telegram-bot-token" credential. Your chat id: message @userinfobot on Telegram. */
     telegram: z
-      .strictObject({ chatId: z.string().regex(/^(-?d+|@w+)$/, 'telegram chatId must be numeric or @channelname') })
+      .strictObject({ chatId: z.string().regex(/^(-?\d+|@\w+)$/, 'telegram chatId must be numeric or @channelname') })
       .optional(),
   })
   .refine((d) => d.email || d.telegram, 'digest needs "email" and/or "telegram"');

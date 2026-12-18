@@ -68,3 +68,14 @@ describe('buildDigest', () => {
     expect(filterBucket('same role already applied to (repost)')).toMatch(/repost/);
   });
 });
+
+describe('digest config', () => {
+  it('accepts a numeric chat id and an email, rejects junk', async () => {
+    const { digestSchema } = await import('../../src/config.js');
+    const ok = digestSchema.parse({ email: { from: 'a@gmail.com', to: ['a@gmail.com'] }, telegram: { chatId: '123456789' } });
+    expect(ok.telegram?.chatId).toBe('123456789');
+    expect(ok.schedule).toBe('Mon..Fri 12:00');
+    expect(() => digestSchema.parse({ telegram: { chatId: 'abc' } })).toThrow();
+    expect(() => digestSchema.parse({})).toThrow();
+  });
+});
