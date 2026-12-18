@@ -66,6 +66,7 @@ Naukri wants a human, the job stops and asks you (exit code 2).
 - [Setup (in this order)](#setup-in-this-order)
 - [Configuration](#configuration)
 - [Auto-apply (optional)](#auto-apply-optional)
+- [Daily summary by email and Telegram (optional)](#daily-summary-by-email-and-telegram-optional)
 - [Daily operation](#daily-operation)
 - [Updating the resume, headline or schedule](#updating-the-resume-headline-or-schedule)
 - [Recovering from exit code 2](#recovering-from-exit-code-2)
@@ -373,6 +374,53 @@ On a Pi 4 the first model answer of a run takes about 3-4 minutes (the model loa
 your profile); later answers take 10-30 seconds. Saved answers are instant.
 
 ---
+
+## Daily summary by email and Telegram (optional)
+
+One message a day (default weekdays 12:00, after the apply run) covering everything since the
+previous summary:
+
+- every profile refresh run, OK or failed (and at which step),
+- the jobs applied to, with the job link and the answers given (email only),
+- the jobs not applied to and why: the screening question with no answer, failures,
+  "apply on company site" jobs (with links, to apply yourself), and filter counts.
+
+It runs as `naukri-digest.service` (`--task digest`) in the same container image, with no
+browser and no Naukri login. It only reads `refresh-history.json` and `apply-history.json` in
+the state directory, and it only receives the sending secrets, not your Naukri password.
+
+**Email** goes through your own Gmail's SMTP server (Nodemailer), sent from and to yourself.
+Turn on 2-Step Verification on the Google account, create an App Password at
+<https://myaccount.google.com/apppasswords>, then on the Pi:
+
+```bash
+sudo bash scripts/set-credentials.sh gmail      # paste the 16-letter App Password (hidden)
+```
+
+**Telegram**: create a bot with @BotFather and send your new bot any message (a bot can only
+write to people who wrote to it first). Get your chat id from @userinfobot. Then:
+
+```bash
+sudo bash scripts/set-credentials.sh telegram   # paste the bot token (hidden)
+```
+
+Config (`/etc/naukri-refresher/config.json`), either channel or both:
+
+```json
+"digest": {
+  "schedule": "Mon..Fri 12:00",
+  "email": { "from": "you@gmail.com", "to": ["you@gmail.com"] },
+  "telegram": { "chatId": "123456789" }
+}
+```
+
+Run `sudo bash scripts/install.sh` to install the timer, and `bash scripts/run-now.sh --digest`
+to send one now. A summary that could not be sent on any channel is not marked as sent, so the
+next one covers that period too.
+
+WhatsApp is deliberately not supported: there is no free official way to message yourself.
+The free options either pass every message through a third-party service (CallMeBot) or
+automate WhatsApp Web against its terms, which risks a ban on your number.
 
 ## Daily operation
 

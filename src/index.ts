@@ -11,14 +11,17 @@ import { acquireLock } from './lock.js';
 import { type Logger, logger } from './logger.js';
 import { runApply } from './apply/run.js';
 import { rehearse } from './apply/rehearse.js';
+import { runDigest } from './digest.js';
 import { cleanMessage, runRefresh } from './naukri.js';
 import { healthcheck, notify, type NotifyStatus } from './notify.js';
 import { type AttemptResult, runWithRetry } from './retry.js';
+import { appendRefreshRun } from './runLog.js';
 
-const HELP = `Usage: naukri-refresher [--task refresh|apply|rehearse] [--dry-run] [--config <path>]
+const HELP = `Usage: naukri-refresher [--task refresh|apply|rehearse|digest] [--dry-run] [--config <path>]
 
   --task refresh   (default) re-upload the resume, update headline/summary.
   --task apply     search jobs and apply (config "apply"; dry-run until apply.autoFrom).
+  --task digest    send the daily summary (config "digest") by email and/or Telegram; no browser.
   --task rehearse  print the answers the apply task would give to sample questions; no browser.
 
   --dry-run        Restore the session (or log in), screenshot the profile page, change nothing.
@@ -83,11 +86,12 @@ export async function main(argv: string[], log: Logger = logger): Promise<ExitCo
   }
 
   const task = args.task;
-  if (task !== 'refresh' && task !== 'apply' && task !== 'rehearse') {
-    log.error({ task }, '--task must be refresh, apply or rehearse');
+  if (task !== 'refresh' && task !== 'apply' && task !== 'rehearse' && task !== 'digest') {
+    log.error({ task }, '--task must be refresh, apply, rehearse or digest');
     return ExitCode.Failure;
   }
   if (task === 'rehearse') return rehearse(cfg, log);
+  if (task === 'digest') return runDigest(cfg, log);
   const isApply = task === 'apply';
 
   log.info({ dryRun, configPath, task }, 'naukri-refresher starting');
@@ -100,7 +104,16 @@ export async function main(argv: string[], log: Logger = logger): Promise<ExitCo
       { code: result.code, outcome: describeExitCode(result.code), step: result.step, attempts: result.attempts },
       message,
     );
-    if (!isApply) await writeLastRun(cfg, result, dryRun);
+    if (!isApply) {
+      await writeLastRun(cfg, result, dryRun);
+      await appendRefreshRun(cfg.stateDir, {
+        finishedAt: new Date().toISOString(),
+        outcome: describeExitCode(result.code),
+        dryRun,
+        step: result.step,
+        message,
+      }).catch(() => undefined);
+    }
     const title = isApply
       ? result.code === ExitCode.Success
         ? 'Naukri auto-apply'

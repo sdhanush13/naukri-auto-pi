@@ -5,6 +5,7 @@
 #   bash scripts/run-now.sh --dry-run          # restore session / log in, screenshot, change nothing
 #   bash scripts/run-now.sh --apply            # auto-apply (dry run until apply.autoFrom)
 #   bash scripts/run-now.sh --apply --dry-run  # auto-apply, forced dry run: report only
+#   bash scripts/run-now.sh --digest           # send the daily summary now (email/Telegram)
 set -euo pipefail
 UNIT=naukri-refresher.service
 ENVFILE=/run/naukri-refresher.oneshot.env
@@ -13,6 +14,7 @@ for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY=1 ;;
     --apply) UNIT=naukri-apply.service; ENVFILE=/run/naukri-apply.oneshot.env ;;
+    --digest) UNIT=naukri-digest.service; ENVFILE=/run/naukri-digest.oneshot.env ;;
     *) echo "unknown option $arg" >&2; exit 64 ;;
   esac
 done

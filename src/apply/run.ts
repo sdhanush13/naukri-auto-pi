@@ -139,7 +139,7 @@ export async function runApply(cfg: Config, opts: RunOptions, now = new Date()):
             break;
           case 'skipped-question':
             lines.skipped.push(`${label}: "${out.question}" (${out.reason})`);
-            record(c, { status: 'skipped-question', reason: `${out.question}: ${out.reason}`, answersHash: hash });
+            record(c, { status: 'skipped-question', reason: `${out.question}: ${out.reason}`, question: out.question, answersHash: hash });
             break;
           case 'quota':
             stopReason = out.reason;

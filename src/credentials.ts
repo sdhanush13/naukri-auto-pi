@@ -12,6 +12,7 @@ export const CredentialName = {
   password: 'naukri-password',
   telegramBotToken: 'telegram-bot-token',
   ntfyToken: 'ntfy-token',
+  gmailAppPassword: 'gmail-app-password',
 } as const;
 
 export interface NaukriCredentials {

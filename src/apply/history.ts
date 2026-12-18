@@ -18,6 +18,8 @@ export interface JobRecord {
   url: string;
   at: string;
   reason?: string;
+  /** For skipped-question: the question that had no answer (reason then holds "question: why"). */
+  question?: string;
   /** For skipped-question: answers.json hash at the time; a changed file makes the job eligible again. */
   answersHash?: string;
 }

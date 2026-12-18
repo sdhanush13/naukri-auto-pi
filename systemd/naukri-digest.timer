@@ -1,0 +1,14 @@
+[Unit]
+Description=Send the Naukri daily summary on weekdays
+
+[Timer]
+# Default schedule. scripts/install.sh overrides it from "digest.schedule" in
+# /etc/naukri-refresher/config.json via a drop-in (naukri-digest.timer.d/schedule.conf).
+OnCalendar=Mon..Fri 12:00
+Persistent=true
+RandomizedDelaySec=0
+AccuracySec=1min
+Unit=naukri-digest.service
+
+[Install]
+WantedBy=timers.target

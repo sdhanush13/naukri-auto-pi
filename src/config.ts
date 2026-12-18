@@ -73,6 +73,27 @@ export const applySchema = z.strictObject({
 
 export type ApplyConfig = z.output<typeof applySchema>;
 
+/** Daily summary (--task digest, naukri-digest.timer). Secrets live in credentials, not here. */
+export const digestSchema = z
+  .strictObject({
+    /** systemd OnCalendar for naukri-digest.timer. */
+    schedule: z.string().trim().min(1).default('Mon..Fri 12:00'),
+    /** Sent through your own mailbox's SMTP; the password is the "gmail-app-password" credential. */
+    email: z
+      .strictObject({
+        from: z.email(),
+        to: z.array(z.email()).min(1).max(5),
+        smtpHost: z.string().min(1).default('smtp.gmail.com'),
+        smtpPort: z.number().int().default(465),
+      })
+      .optional(),
+    /** Uses the "telegram-bot-token" credential. Your chat id: message @userinfobot on Telegram. */
+    telegram: z
+      .strictObject({ chatId: z.string().regex(/^(-?d+|@w+)$/, 'telegram chatId must be numeric or @channelname') })
+      .optional(),
+  })
+  .refine((d) => d.email || d.telegram, 'digest needs "email" and/or "telegram"');
+
 export const configSchema = z.strictObject({
   resumePath: z
     .string()
@@ -114,6 +135,8 @@ export const configSchema = z.strictObject({
   browserMode: z.enum(['headless', 'headed']).default('headless'),
   /** Optional job auto-apply (run with --task apply). */
   apply: applySchema.optional(),
+  /** Optional daily summary by email/Telegram (run with --task digest). */
+  digest: digestSchema.optional(),
   timeouts: z
     .strictObject({
       navigationMs: z.number().int().positive().default(45_000),

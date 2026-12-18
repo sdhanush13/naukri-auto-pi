@@ -4,6 +4,7 @@
 #   sudo bash scripts/set-credentials.sh            # Naukri username + password
 #   sudo bash scripts/set-credentials.sh telegram   # Telegram bot token (if notify.provider = telegram)
 #   sudo bash scripts/set-credentials.sh ntfy       # ntfy access token (only for protected topics)
+#   sudo bash scripts/set-credentials.sh gmail      # Gmail App Password (daily summary email)
 #   sudo bash scripts/set-credentials.sh sync       # just regenerate the systemd drop-in
 #
 # Each secret is read with `read -s` (not echoed, not in shell history, not in argv) and piped
@@ -16,8 +17,10 @@ set -euo pipefail
 set +x # never trace this script; it handles secrets
 
 CRED_DIR=/etc/naukri-refresher/creds
-# Both services (profile refresh and auto-apply) get the same credentials.
-UNITS=(naukri-refresher.service naukri-apply.service)
+# Profile refresh and auto-apply get every credential. The daily summary needs no Naukri
+# login, so it only gets the message-sending secrets.
+UNITS=(naukri-refresher.service naukri-apply.service naukri-digest.service)
+DIGEST_CREDS=" gmail-app-password telegram-bot-token "
 
 die() { echo "error: $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die "run with sudo"
@@ -53,6 +56,7 @@ sync_dropin() {
       for f in "$CRED_DIR"/*.cred; do
         [ -e "$f" ] || continue
         n="$(basename "$f" .cred)"
+        if [ "$unit" = naukri-digest.service ] && [[ "$DIGEST_CREDS" != *" $n "* ]]; then continue; fi
         echo "LoadCredentialEncrypted=$n:$f"
       done
     } >"$dropin.tmp"
@@ -70,7 +74,8 @@ case "${1:-naukri}" in
     ;;
   telegram) encrypt telegram-bot-token "Telegram bot token (input hidden)" 1 ;;
   ntfy) encrypt ntfy-token "ntfy access token (input hidden)" 1 ;;
+  gmail) encrypt gmail-app-password "Gmail App Password, 16 letters (input hidden)" 1 ;;
   sync) ;;
-  *) die "unknown target '$1' (naukri | telegram | ntfy | sync)" ;;
+  *) die "unknown target '$1' (naukri | telegram | ntfy | gmail | sync)" ;;
 esac
 sync_dropin

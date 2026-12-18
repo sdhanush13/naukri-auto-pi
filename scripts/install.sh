@@ -156,6 +156,28 @@ else
   done
 fi
 
+# --- daily summary (optional; Docker mode only) ---------------------------------------------
+# Switched on by a "digest" section in config.json.
+digest_schedule="$(python3 -c 'import json,sys
+try: d = json.load(open(sys.argv[1])).get("digest")
+except Exception: d = None
+print(d.get("schedule", "Mon..Fri 12:00") if d else "off")' "$ETC_DIR/config.json")"
+DIGEST_TIMER=naukri-digest.timer
+if [ "$digest_schedule" != off ]; then
+  [ "$MODE" = docker ] || die "the daily summary (config \"digest\") is supported in Docker mode only"
+  install -m 0644 "$APP_DIR/systemd/naukri-digest.service" "$UNIT_DIR/naukri-digest.service"
+  install -m 0644 "$APP_DIR/systemd/naukri-digest.timer" "$UNIT_DIR/$DIGEST_TIMER"
+  systemd-analyze calendar "$digest_schedule" >/dev/null || die "invalid digest.schedule '$digest_schedule'"
+  install -d -m 0755 "$UNIT_DIR/$DIGEST_TIMER.d"
+  printf '[Timer]
+OnCalendar=
+OnCalendar=%s
+' "$digest_schedule" >"$UNIT_DIR/$DIGEST_TIMER.d/schedule.conf"
+  info "daily summary schedule: $digest_schedule"
+else
+  systemctl disable --now "$DIGEST_TIMER" >/dev/null 2>&1 || true
+fi
+
 # Regenerate the credentials drop-in from whatever *.cred files exist.
 bash "$APP_DIR/scripts/set-credentials.sh" sync >/dev/null
 
@@ -181,12 +203,28 @@ if [ "${apply_cfg[0]}" != off ]; then
   info "auto-apply timer enabled"
 fi
 
+if [ "$digest_schedule" != off ]; then
+  systemctl enable "$DIGEST_TIMER" >/dev/null 2>&1
+  systemctl restart "$DIGEST_TIMER"
+  info "daily summary timer enabled"
+fi
+
 missing=()
 [ -f "$ETC_DIR/creds/naukri-password.cred" ] || missing+=("credentials: sudo bash $APP_DIR/scripts/set-credentials.sh")
 [ -f "$STATE_DIR/state.json" ] || missing+=("session: npm run manual-login on your laptop, then copy state.json (README)")
 ls "$ETC_DIR/resume/"* >/dev/null 2>&1 || missing+=("resume: copy it into $ETC_DIR/resume/ and set resumePath")
 if [ "${apply_cfg[0]}" != off ] && [ ! -f "$ETC_DIR/answers.json" ]; then
   missing+=("auto-apply answers: create $ETC_DIR/answers.json (see answers.example.json)")
+fi
+if [ "$digest_schedule" != off ]; then
+  d_email="$(python3 -c 'import json,sys; print(1 if json.load(open(sys.argv[1]))["digest"].get("email") else 0)' "$ETC_DIR/config.json")"
+  d_tg="$(python3 -c 'import json,sys; print(1 if json.load(open(sys.argv[1]))["digest"].get("telegram") else 0)' "$ETC_DIR/config.json")"
+  if [ "$d_email" = 1 ] && [ ! -f "$ETC_DIR/creds/gmail-app-password.cred" ]; then
+    missing+=("summary email: sudo bash $APP_DIR/scripts/set-credentials.sh gmail")
+  fi
+  if [ "$d_tg" = 1 ] && [ ! -f "$ETC_DIR/creds/telegram-bot-token.cred" ]; then
+    missing+=("summary Telegram: sudo bash $APP_DIR/scripts/set-credentials.sh telegram")
+  fi
 fi
 if [ ${#missing[@]} -gt 0 ]; then
   echo; echo "Still to do:"; printf '  - %s\n' "${missing[@]}"
