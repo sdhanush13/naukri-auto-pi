@@ -47,9 +47,10 @@
     <div class="summaryText">{{SUMMARY}}</div>
   </template>
 
-  <div class="modal" id="headlineModal" hidden>
-    <form name="resumeHeadlineForm">
-      <textarea id="resumeHeadlineTxt" maxlength="250"></textarea>
+  <!-- Markup as of Dec 2026: form#resumeHeadline, textarea#FIELD_GPT_TEXTAREA_EDIT (the old #resumeHeadlineTxt is gone). -->
+  <div class="modal" id="headlineModal" role="dialog" hidden>
+    <form id="resumeHeadline">
+      <textarea id="FIELD_GPT_TEXTAREA_EDIT" class="textAreaField__control" maxlength="250"></textarea>
       <button type="button" class="improve">Improve with AI</button>
       <button type="submit">Save</button>
     </form>

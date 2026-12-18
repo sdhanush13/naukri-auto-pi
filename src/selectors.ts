@@ -113,8 +113,11 @@ export const profile = {
     p
       .getByRole('button', { name: /edit resume headline/i })
       .or(p.locator('#lazyResumeHead span.edit, .resumeHeadline span.edit')),
+  /** Dec 2026 redesign: form#resumeHeadline > textarea#FIELD_GPT_TEXTAREA_EDIT ("Improve with AI" editor). */
   headlineInput: (p: Page): Locator =>
-    p.locator('#resumeHeadlineTxt').or(p.locator('form[name="resumeHeadlineForm"] textarea')),
+    p
+      .locator('#FIELD_GPT_TEXTAREA_EDIT, form#resumeHeadline textarea, #resumeHeadlineTxt, form[name="resumeHeadlineForm"] textarea')
+      .or(p.getByRole('dialog').filter({ hasText: /resume headline/i }).locator('textarea')),
 
   summaryEdit: (p: Page): Locator =>
     p

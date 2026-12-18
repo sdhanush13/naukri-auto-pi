@@ -25,19 +25,25 @@ export function effectiveMode(a: ApplyConfig, now: Date, forceDry: boolean): 'of
 }
 
 const MAX_CONSECUTIVE_FAILURES = 3;
+const PAGE_SIZE = 20; // Naukri shows 20 results per search page
 const NOTIFY_LIMIT = 3500; // ntfy messages are capped at 4 KB
 
 async function collectCards(page: Page, cfg: Config, a: ApplyConfig, log: Logger): Promise<JobCard[]> {
   const seen = new Map<string, JobCard>();
   for (const s of a.searches) {
-    const url = searchUrl(cfg.baseUrl, s, a.experienceYears, a.jobAgeDays);
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
-    // Results, or nothing found: either way wait a moment for the client-side render.
-    await page.locator('div.srp-jobtuple-wrapper').first().waitFor({ timeout: 15_000 }).catch(() => undefined);
-    const cards = await readCards(page);
-    log.info({ search: s.keywords, location: s.location ?? null, remote: s.remote, found: cards.length }, 'search done');
-    for (const c of cards) if (!seen.has(c.id)) seen.set(c.id, c);
-    await delay(a.pauseSeconds * 1000);
+    // A full page (20 cards) means there may be more: read up to a.pages pages.
+    for (let pageNo = 1; pageNo <= a.pages; pageNo++) {
+      const url = searchUrl(cfg.baseUrl, s, a.experienceYears, a.jobAgeDays, pageNo);
+      await page.goto(url, { waitUntil: 'domcontentloaded' });
+      // Results, or nothing found: either way wait a moment for the client-side render.
+      await page.locator('div.srp-jobtuple-wrapper').first().waitFor({ timeout: 15_000 }).catch(() => undefined);
+      const cards = await readCards(page);
+      const before = seen.size;
+      for (const c of cards) if (!seen.has(c.id)) seen.set(c.id, c);
+      log.info({ search: s.keywords, location: s.location ?? null, remote: s.remote, page: pageNo, found: cards.length, new: seen.size - before }, 'search done');
+      await delay(a.pauseSeconds * 1000);
+      if (cards.length < PAGE_SIZE || seen.size === before) break;
+    }
   }
   return [...seen.values()];
 }

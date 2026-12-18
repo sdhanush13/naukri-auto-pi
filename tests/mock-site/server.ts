@@ -178,7 +178,7 @@ export async function startMockSite(): Promise<MockSite> {
         state.updatedToday = true;
         return json(res, 200, { updated: topCardDate(new Date()) });
       }
-      if (req.method === 'GET' && /-jobs(-in-[a-z0-9-]+)?$/.test(url.pathname)) {
+      if (req.method === 'GET' && /-jobs(-in-[a-z0-9-]+)?(-d+)?$/.test(url.pathname)) {
         state.searches.push(url.pathname + url.search);
         const cards = MOCK_JOBS.map(
           (j) => `<div class="srp-jobtuple-wrapper" data-job-id="${j.id}"><div class="cust-job-tuple"><h2><a class="title" title="${esc(j.title)}" href="/job-listings-${j.id}">${esc(j.title)}</a></h2><a class="comp-name">${esc(j.company)}</a><span class="exp-wrap"><span class="expwdth">${j.exp}</span></span><span class="loc-wrap"><span class="locWdth">${esc(j.loc)}</span></span></div></div>`,

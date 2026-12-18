@@ -46,6 +46,8 @@ export const applySchema = z.strictObject({
   experienceYears: z.number().int().min(0).max(40),
   /** Only jobs posted within this many days (Naukri freshness filter). */
   jobAgeDays: z.union([z.literal(1), z.literal(3), z.literal(7), z.literal(15), z.literal(30)]).default(3),
+  /** Result pages to read per search (20 jobs each); later pages are read only while pages are full. */
+  pages: z.number().int().min(1).max(5).default(1),
   /** Hard cap on applications per calendar day. */
   maxPerDay: z.number().int().min(1).max(25).default(10),
   /** Skip jobs whose title contains any of these (case-insensitive), e.g. "intern", "java". */

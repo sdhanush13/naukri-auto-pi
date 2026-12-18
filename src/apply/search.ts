@@ -30,8 +30,11 @@ export function searchUrl(
   s: ApplyConfig['searches'][number],
   experienceYears: number,
   jobAgeDays: number,
+  pageNo = 1,
 ): string {
-  const path = s.location ? `/${slugify(s.keywords)}-jobs-in-${slugify(s.location)}` : `/${slugify(s.keywords)}-jobs`;
+  const base = s.location ? `/${slugify(s.keywords)}-jobs-in-${slugify(s.location)}` : `/${slugify(s.keywords)}-jobs`;
+  // Naukri pages results as /<slug>-2, /<slug>-3 ... with the same query string.
+  const path = pageNo > 1 ? `${base}-${pageNo}` : base;
   const q = [`k=${encodeURIComponent(s.keywords)}`];
   if (s.location) q.push(`l=${encodeURIComponent(s.location)}`);
   q.push(`experience=${experienceYears}`, `jobAge=${jobAgeDays}`);
@@ -39,7 +42,7 @@ export function searchUrl(
   return new URL(`${path}?${q.join('&')}`, baseUrl).toString();
 }
 
-/** Reads the first page of result cards (div.srp-jobtuple-wrapper[data-job-id]). */
+/** Reads one page of result cards (div.srp-jobtuple-wrapper[data-job-id]). */
 export async function readCards(page: Page): Promise<JobCard[]> {
   return page.locator('div.srp-jobtuple-wrapper[data-job-id]').evaluateAll((els) =>
     els.map((el) => {
