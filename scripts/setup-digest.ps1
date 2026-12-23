@@ -59,4 +59,4 @@ Write-Host '==> starting setup on the Pi (answer its prompts below)' -Foreground
 # validated above, so they are safe to pass as arguments (neither is a secret).
 & ssh -t $target "bash ~/naukri-auto-pi/scripts/setup-digest.sh '$email' '$chat'"
 if ($LASTEXITCODE -ne 0) { throw "setup on the Pi failed (exit $LASTEXITCODE)" }
-Write-Host '==> done. The summary is sent on weekdays at 12:00.' -ForegroundColor Green
+Write-Host '==> done. The summary is sent on the digest.schedule in config.json (default weekdays 12:00).' -ForegroundColor Green

@@ -377,8 +377,8 @@ your profile); later answers take 10-30 seconds. Saved answers are instant.
 
 ## Daily summary by email and Telegram (optional)
 
-One message a day (default weekdays 12:00, after the apply run) covering everything since the
-previous summary:
+A message on a schedule (default weekdays 12:00), or after every auto-apply run, covering
+everything since the previous summary:
 
 - every profile refresh run, OK or failed (and at which step),
 - the jobs applied to, with the job link and the answers given (email only),
@@ -414,7 +414,10 @@ Config (`/etc/naukri-refresher/config.json`), either channel or both:
 }
 ```
 
-Run `sudo bash scripts/install.sh` to install the timer, and `bash scripts/run-now.sh --digest`
+`"schedule": "after-apply"` sends one as soon as each auto-apply run ends (OK or failed)
+instead of on a timer; the apply unit starts it through `OnSuccess=`/`OnFailure=`.
+
+Run `sudo bash scripts/install.sh` to install it, and `bash scripts/run-now.sh --digest`
 to send one now. A summary that could not be sent on any channel is not marked as sent, so the
 next one covers that period too.
 

@@ -166,15 +166,30 @@ DIGEST_TIMER=naukri-digest.timer
 if [ "$digest_schedule" != off ]; then
   [ "$MODE" = docker ] || die "the daily summary (config \"digest\") is supported in Docker mode only"
   install -m 0644 "$APP_DIR/systemd/naukri-digest.service" "$UNIT_DIR/naukri-digest.service"
-  install -m 0644 "$APP_DIR/systemd/naukri-digest.timer" "$UNIT_DIR/$DIGEST_TIMER"
-  systemd-analyze calendar "$digest_schedule" >/dev/null || die "invalid digest.schedule '$digest_schedule'"
-  install -d -m 0755 "$UNIT_DIR/$DIGEST_TIMER.d"
-  printf '[Timer]
+  if [ "$digest_schedule" = after-apply ]; then
+    # Triggered by the apply unit itself (OnSuccess=/OnFailure=), not by a timer.
+    [ "${apply_cfg[0]}" != off ] || die 'digest.schedule "after-apply" needs an "apply" section'
+    install -d -m 0755 "$UNIT_DIR/naukri-apply.service.d"
+    printf '[Unit]
+OnSuccess=naukri-digest.service
+OnFailure=naukri-digest.service
+' >"$UNIT_DIR/naukri-apply.service.d/digest.conf"
+    rm -f "$UNIT_DIR/$DIGEST_TIMER" "$UNIT_DIR/$DIGEST_TIMER.d/schedule.conf"
+    systemctl disable --now "$DIGEST_TIMER" >/dev/null 2>&1 || true
+    info "summary: sent after every auto-apply run"
+  else
+    rm -f "$UNIT_DIR/naukri-apply.service.d/digest.conf"
+    install -m 0644 "$APP_DIR/systemd/naukri-digest.timer" "$UNIT_DIR/$DIGEST_TIMER"
+    systemd-analyze calendar "$digest_schedule" >/dev/null || die "invalid digest.schedule '$digest_schedule'"
+    install -d -m 0755 "$UNIT_DIR/$DIGEST_TIMER.d"
+    printf '[Timer]
 OnCalendar=
 OnCalendar=%s
 ' "$digest_schedule" >"$UNIT_DIR/$DIGEST_TIMER.d/schedule.conf"
-  info "daily summary schedule: $digest_schedule"
+    info "daily summary schedule: $digest_schedule"
+  fi
 else
+  rm -f "$UNIT_DIR/naukri-apply.service.d/digest.conf"
   systemctl disable --now "$DIGEST_TIMER" >/dev/null 2>&1 || true
 fi
 
@@ -203,7 +218,7 @@ if [ "${apply_cfg[0]}" != off ]; then
   info "auto-apply timer enabled"
 fi
 
-if [ "$digest_schedule" != off ]; then
+if [ "$digest_schedule" != off ] && [ "$digest_schedule" != after-apply ]; then
   systemctl enable "$DIGEST_TIMER" >/dev/null 2>&1
   systemctl restart "$DIGEST_TIMER"
   info "daily summary timer enabled"

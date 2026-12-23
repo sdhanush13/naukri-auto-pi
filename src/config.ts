@@ -76,7 +76,10 @@ export type ApplyConfig = z.output<typeof applySchema>;
 /** Daily summary (--task digest, naukri-digest.timer). Secrets live in credentials, not here. */
 export const digestSchema = z
   .strictObject({
-    /** systemd OnCalendar for naukri-digest.timer. */
+    /**
+     * systemd OnCalendar for naukri-digest.timer, or "after-apply": send one right after every
+     * auto-apply run (success or failure) instead of on a timer.
+     */
     schedule: z.string().trim().min(1).default('Mon..Fri 12:00'),
     /** Sent through your own mailbox's SMTP; the password is the "gmail-app-password" credential. */
     email: z
