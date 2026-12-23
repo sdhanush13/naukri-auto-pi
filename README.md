@@ -301,7 +301,7 @@ Apply button, answering the recruiter's screening questions from **your** saved 
 ```
 naukri-apply.timer (apply.schedule, e.g. Mon..Fri 11:00)
   └─ naukri-apply.service ─ same image/hardening, --task apply, network naukri-net
-       ├─ each search: first results page only (/<keywords>-jobs-in-<city>?experience=&jobAge=[&wfhType=2])
+       ├─ each search: up to `pages` result pages, 20 jobs each (/<keywords>-jobs-in-<city>[-2]?experience=&jobAge=[&wfhType=2])
        ├─ filter: title words, companies, experience range, already seen (apply-history.json)
        ├─ job page: "Apply on company site" / walk-in → never followed; "Applied" → skipped
        ├─ Apply → screening chatbot: each question answered by
@@ -309,15 +309,17 @@ naukri-apply.timer (apply.schedule, e.g. Mon..Fri 11:00)
        │     3. the local model (Ollama, on the Pi) using only your "profile" text
        │   personal questions (CTC, notice, DOB, ID numbers…) never go to the model;
        │   no answer → the job is skipped and the question is listed in the notification
-       └─ ntfy: what it applied to (or would, in a dry run) and which questions to add
+       ├─ ntfy: what it applied to (or would, in a dry run) and which questions to add
+       └─ digest.schedule "after-apply": OnSuccess=/OnFailure= start naukri-digest.service (summary)
 ```
 
 **Safety rails**
 - `mode: "dry-run"` (default) applies to nothing. `mode: "auto"` with `autoFrom` stays a dry run
   until that date, so you can watch a week of reports first.
-- `maxPerDay` (default 10, max 25) is a hard cap; it also stops on Naukri's "daily quota" message,
-  and after 3 jobs in a row fail (probably changed selectors).
-- A fixed pause (`pauseSeconds`, default 8) between pages; only the first results page per search.
+- `maxPerDay` (default 10, max 25) is a hard cap per calendar day, shared by all apply
+  runs that day. It also stops on Naukri's "daily quota" message, and after 3 jobs in a row fail (probably changed selectors).
+- A fixed pause (`pauseSeconds`, default 8) between pages. `pages` (1-5, default 1) result
+  pages per search; a later page is read only while the previous one was full (20 jobs).
 - Each job is applied to once. A job skipped for a missing answer is retried only after
   `answers.json` changes.
 - The local model runs in the `naukri-ollama` container with no published port; nothing about
@@ -344,6 +346,7 @@ challenging or restricting the account, turn it off (`"mode": "off"`, then `inst
      "experienceYears": 5,
      "experienceStretchYears": 1,
      "jobAgeDays": 7,
+     "pages": 2,
      "maxPerDay": 10,
      "requireTitleWords": [".net", "dotnet", "dot net", "c#"],
      "excludeTitleWords": ["intern", "trainee"],
@@ -353,7 +356,8 @@ challenging or restricting the account, turn it off (`"mode": "off"`, then `inst
    Up to 10 searches; results are merged and de-duplicated. Broad keywords (`c# developer`)
    find more jobs, and `requireTitleWords` keeps the off-topic ones out. `jobAgeDays` is
    1, 3, 7, 15 or 30; with 7, a job stays in reach for a week, and history stops it being
-   applied to twice.
+   applied to twice. `experienceStretchYears` (0-3) also accepts jobs whose experience range
+   starts up to that many years above `experienceYears` (5 + 1: a "6-11 Yrs" job is kept).
    Leave out `llm` to skip every job that asks something without a saved answer.
 2. Create `/etc/naukri-refresher/answers.json` from [`answers.example.json`](answers.example.json)
    (`profile`, `rules`, `skills`). Fill in CTC and anything else only you can answer.
@@ -481,8 +485,9 @@ All selectors are in [`src/selectors.ts`](src/selectors.ts). They use `getByRole
 
 The selectors were cross-checked against several public Naukri automation projects and then
 confirmed on the live site on 2026-11-05: upload, headline, summary (`#profileSummaryTxt`) and
-the "last updated" check. The lower profile sections are lazy-loaded, so the job scrolls to
-each one before editing it. Sources and observed quirks are listed at the top of
+the "last updated" check. In December 2026 Naukri redesigned the headline editor (now a dialog
+with `#FIELD_GPT_TEXTAREA_EDIT` in `form#resumeHeadline`); the selector covers old
+and new. The lower profile sections are lazy-loaded, so the job scrolls to each one before editing it. Sources and observed quirks are listed at the top of
 `selectors.ts`. If a step fails, or whenever Naukri changes its layout:
 
 1. Find the failing step (notification, `status.sh`). Copy the artifacts to your laptop:
