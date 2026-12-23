@@ -317,7 +317,8 @@ naukri-apply.timer (apply.schedule, e.g. Mon..Fri 11:00)
 - `mode: "dry-run"` (default) applies to nothing. `mode: "auto"` with `autoFrom` stays a dry run
   until that date, so you can watch a week of reports first.
 - `maxPerDay` (default 10, max 25) is a hard cap per calendar day, shared by all apply
-  runs that day. It also stops on Naukri's "daily quota" message, and after 3 jobs in a row fail (probably changed selectors).
+  runs that day. It also stops on Naukri's "daily quota" message, and after 3 jobs in a row
+  fail (probably changed selectors).
 - A fixed pause (`pauseSeconds`, default 8) between pages. `pages` (1-5, default 1) result
   pages per search; a later page is read only while the previous one was full (20 jobs).
 - Each job is applied to once. A job skipped for a missing answer is retried only after
@@ -487,7 +488,8 @@ The selectors were cross-checked against several public Naukri automation projec
 confirmed on the live site on 2026-11-05: upload, headline, summary (`#profileSummaryTxt`) and
 the "last updated" check. In December 2026 Naukri redesigned the headline editor (now a dialog
 with `#FIELD_GPT_TEXTAREA_EDIT` in `form#resumeHeadline`); the selector covers old
-and new. The lower profile sections are lazy-loaded, so the job scrolls to each one before editing it. Sources and observed quirks are listed at the top of
+and new. The lower profile sections are lazy-loaded, so the job scrolls to each one before
+editing it. Sources and observed quirks are listed at the top of
 `selectors.ts`. If a step fails, or whenever Naukri changes its layout:
 
 1. Find the failing step (notification, `status.sh`). Copy the artifacts to your laptop:
